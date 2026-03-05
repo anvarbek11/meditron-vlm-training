@@ -1,0 +1,91 @@
+# Logs and outputs
+logs/
+*.log
+*.out
+*.err
+wandb/
+*.jsonl
+
+# Checkpoints and models
+checkpoints/
+checkpoint-*/
+*.bin
+*.safetensors
+*.pth
+*.pt
+models/
+*.model
+*.ckpt
+
+# Data and datasets
+data/
+datasets/
+*.parquet
+*.arrow
+*.hf
+*.feather
+
+# Results and outputs
+results/
+outputs/
+output/
+runs/
+*.csv
+*.json
+!deepspeed_configs/*.json
+!**/config.json
+
+# Environment and cache
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+.cache/
+.pytest_cache/
+.mypy_cache/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak
+*.backup
+
+# Large binaries
+*.tar.gz
+*.zip
+*.rar
+*.7z
+
+# Hugging Face cache
+.cache/
+huggingface/
+transformers_cache/
+
+# Axolotl specific
+last_run_prepared/
+wandb/
+.axolotl/
+
+# Slurm job files (keep scripts, exclude job outputs)
+slurm-*.out
+
+# Keep specific config files
+!*.yaml
+!*.yml
+!*.sh
+!*.py
+!*.md

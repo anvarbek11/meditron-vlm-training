@@ -1,0 +1,81 @@
+# Gemma3n QLoRA: PMC-VQA only
+# Fixed: AutoModelForImageTextToText + removed cut_cross_entropy plugin
+base_model: google/gemma-3n-E2B-it
+model_type: AutoModelForImageTextToText
+processor_type: AutoProcessor
+
+load_in_8bit: false
+load_in_4bit: true
+
+skip_prepare_dataset: true
+remove_unused_columns: false
+sample_packing: false
+
+chat_template: gemma3n
+eot_tokens:
+  - <end_of_turn>
+
+datasets:
+  - path: /capstor/store/cscs/swissai/a127/meditron/multimediset/axolotl_dataset/PMC_VQA/
+    type: chat_template
+    split: train
+    field_messages: messages
+    message_property_mappings:
+      role: role
+      content: content
+
+adapter: qlora
+lora_r: 32
+lora_alpha: 16
+lora_dropout: 0.05
+lora_target_modules: 'model.language_model.layers.[\d]+.(mlp|self_attn).(up|down|gate|q|k|v|o)_proj'
+
+dataset_prepared_path: /iopsstor/scratch/cscs/anvar/axolotl/gemma3n_pmcvqa_qlora
+val_set_size: 0.0
+output_dir: /capstor/store/cscs/swissai/a127/homes/anvar/models/gemma3n-pmcvqa-qlora
+
+sequence_len: 2048
+pad_to_sequence_len: false
+
+gradient_accumulation_steps: 4
+micro_batch_size: 1
+num_epochs: 1
+optimizer: adamw_bnb_8bit
+lr_scheduler: cosine
+learning_rate: 2e-4
+
+train_on_inputs: false
+group_by_length: false
+
+bf16: auto
+fp16: false
+tf32: true
+
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+logging_steps: 10
+sdp_attention: true
+
+warmup_ratio: 0.1
+weight_decay: 0.0
+
+ddp_find_unused_parameters: false
+
+save_strategy: steps
+save_steps: 500
+eval_steps: null
+save_total_limit: 5
+save_safetensors: true
+save_only_model: false
+
+datasets_timeout: 3600
+dataloader_num_workers: 4
+dataloader_pin_memory: true
+
+deepspeed: /users/anvar/meditron/experiments/deepspeed_zero3_64gpu.json
+
+special_tokens:
+  pad_token: <pad>
+resume_from_checkpoint: /capstor/store/cscs/swissai/a127/homes/anvar/models/gemma3n-pmcvqa-qlora/checkpoint-3000

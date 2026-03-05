@@ -1,0 +1,83 @@
+# EXPERIMENT 3 FRESH FIXED: PMC-VQA + MedTrinity + LLaVA (1-node from scratch)
+# Based on working test_checkpoint.yaml config
+base_model: alpindale/Llama-3.2-11B-Vision-Instruct
+processor_type: AutoProcessor
+
+skip_prepare_dataset: true
+remove_unused_columns: false
+sample_packing: false
+chat_template: llama3_2_vision
+
+datasets:
+  - path: /capstor/store/cscs/swissai/a127/meditron/multimediset/axolotl_dataset/PMC_VQA/
+    type: chat_template
+    split: train
+    field_messages: messages
+    message_property_mappings:
+      role: role
+      content: content
+
+  - path: /capstor/store/cscs/swissai/a127/meditron/multimediset/axolotl_dataset/medtrinity_conversations_1_formatted/
+    type: chat_template
+    split: train
+    field_messages: messages
+    message_property_mappings:
+      role: role
+      content: content
+
+  - path: /capstor/store/cscs/swissai/a127/meditron/multimediset/axolotl_dataset/medtrinity_conversations_2_formatted/
+    type: chat_template
+    split: train
+    field_messages: messages
+    message_property_mappings:
+      role: role
+      content: content
+
+  - path: /capstor/store/cscs/swissai/a127/meditron/multimediset/axolotl_dataset/llava_instruct/
+    type: chat_template
+    split: train
+    field_messages: messages
+    message_property_mappings:
+      role: role
+      content: content
+
+dataset_prepared_path: /iopsstor/scratch/cscs/anvar/axolotl/exp3_fresh_fixed
+val_set_size: 0.0
+output_dir: /capstor/store/cscs/swissai/a127/homes/anvar/models/exp3-fresh-1node-fixed
+
+sequence_len: 4096
+pad_to_sequence_len: false
+
+gradient_accumulation_steps: 4
+micro_batch_size: 1
+max_steps: 134380
+optimizer: adamw_bnb_8bit
+lr_scheduler: cosine
+learning_rate: 1e-5
+
+bf16: true
+tf32: true
+
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+logging_steps: 10
+sdp_attention: true
+
+warmup_ratio: 0.1
+weight_decay: 0.0
+
+ddp_find_unused_parameters: false
+
+save_strategy: steps
+save_steps: 200
+save_total_limit: 5
+save_safetensors: true
+save_only_model: false
+
+datasets_timeout: 3600
+dataloader_num_workers: 4
+dataloader_pin_memory: true
+group_by_length: false
+
+deepspeed: /users/anvar/meditron/experiments/deepspeed_zero3_64gpu.json

@@ -1,0 +1,76 @@
+# BASE CONFIG: LLaMA 3.2 Vision Full Fine-Tuning - 16 Nodes (64 GPUs)
+# Sequence length: 4096 | Full FT (no LoRA)
+
+base_model: alpindale/Llama-3.2-11B-Vision-Instruct
+processor_type: AutoProcessor
+
+# DATASET PLACEHOLDER - Override in experiment configs
+datasets: []
+
+# Data processing
+skip_prepare_dataset: true
+remove_unused_columns: false
+sample_packing: false
+chat_template: llama3_2_vision
+
+# Dataset paths
+dataset_prepared_path: /iopsstor/scratch/cscs/anvar/axolotl
+val_set_size: 0.05
+
+# CRITICAL: Sequence length increased to 4096
+sequence_len: 4096
+pad_to_sequence_len: false
+
+# max_tokens fix - ensure generation doesn't truncate
+# These control inference/generation length
+max_new_tokens: 512
+max_length: 4096
+
+# Training hyperparameters (from Ayman's research)
+gradient_accumulation_steps: 4
+micro_batch_size: 1
+num_epochs: 1  # Full FT: start with 1 epoch
+optimizer: adamw_bnb_8bit
+lr_scheduler: cosine
+learning_rate: 1e-5  # Conservative for full FT
+
+# Precision
+bf16: true
+tf32: true
+
+# Memory optimization
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+sdp_attention: true
+
+# Training progress
+logging_steps: 10
+warmup_ratio: 0.1
+evals_per_epoch: 2
+weight_decay: 0.0
+
+# Multi-GPU settings
+ddp_find_unused_parameters: false
+
+# Checkpointing
+save_strategy: steps
+save_steps: 500
+save_total_limit: 10
+save_safetensors: true
+save_only_model: false
+save_optimizer: true
+
+# Memory optimizations for 16-node training
+torch_compile: false
+model_init_kwargs:
+  low_cpu_mem_usage: true
+
+# Dataset loading
+datasets_timeout: 3600
+dataloader_num_workers: 4
+dataloader_pin_memory: true
+group_by_length: false
+
+# DeepSpeed ZeRO-3 for 64 GPU distributed training
+deepspeed: /users/anvar/meditron/experiments/deepspeed_zero3_64gpu.json

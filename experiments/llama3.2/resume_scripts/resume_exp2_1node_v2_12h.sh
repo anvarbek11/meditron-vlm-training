@@ -1,0 +1,51 @@
+#!/bin/bash
+#SBATCH --job-name=exp2-1node-v2-r3
+#SBATCH --output=/users/anvar/meditron/experiments/logs/exp2-1node-v2-r3-%j.out
+#SBATCH --error=/users/anvar/meditron/experiments/logs/exp2-1node-v2-r3-%j.err
+#SBATCH --time=12:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --gres=gpu:4
+#SBATCH --cpus-per-task=288
+#SBATCH --account=a127
+#SBATCH --partition=normal
+
+echo "=========================================="
+echo "Starting training resume: $(date)"
+echo "Model: exp2-1node-v2 (PMC-VQA + MedTrinity)"
+echo "=========================================="
+
+SRUN_ARGS="--environment /users/anvar/.edf/axolotl_latest.toml"
+
+srun $SRUN_ARGS bash -c '
+    export PYTHONNOUSERSITE=1
+    cd /users/anvar/meditron/experiments
+    
+    cat > /tmp/train_wrapper.py << "PYSCRIPT"
+import sys
+import torch
+
+_orig_load = torch.load
+def _patched_load(*args, **kwargs):
+    if "weights_only" not in kwargs:
+        kwargs["weights_only"] = False
+    return _orig_load(*args, **kwargs)
+torch.load = _patched_load
+print("[PATCH] Applied torch.load patch", flush=True)
+
+from axolotl.cli.train import do_cli
+import fire
+fire.Fire(do_cli)
+PYSCRIPT
+    
+    LATEST_CKPT=$(ls -d /capstor/store/cscs/swissai/a127/homes/anvar/models/exp2-1node-v2/checkpoint-* 2>/dev/null | sort -t- -k2 -n | tail -1)
+    echo "Resuming from: $LATEST_CKPT"
+    
+    torchrun --nproc_per_node 4 /tmp/train_wrapper.py \
+        exp2_1node_v2.yaml \
+        --resume_from_checkpoint $LATEST_CKPT
+'
+
+echo "=========================================="
+echo "Training complete: $(date)"
+echo "=========================================="

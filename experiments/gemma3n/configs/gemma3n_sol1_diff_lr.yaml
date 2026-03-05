@@ -1,0 +1,79 @@
+# =============================================================================
+# SOLUTION 1: Differential Learning Rates (vision 20x lower)
+# =============================================================================
+# Vision encoder gets 1e-6 LR, language model gets 2e-5 LR
+# Uses DeepSpeed ZeRO-3, all parameters trainable
+# =============================================================================
+
+base_model: google/gemma-3n-E2B-it
+model_type: AutoModelForImageTextToText
+processor_type: AutoProcessor
+
+skip_prepare_dataset: true
+remove_unused_columns: false
+sample_packing: false
+ddp_find_unused_parameters: true
+
+chat_template: gemma3n
+eot_tokens:
+  - <end_of_turn>
+
+datasets:
+  - path: /capstor/store/cscs/swissai/a127/meditron/multimediset/axolotl_dataset/PMC_VQA/
+    type: chat_template
+    split: train
+    field_messages: messages
+    message_property_mappings:
+      role: role
+      content: content
+
+dataset_prepared_path: /iopsstor/scratch/cscs/anvar/axolotl/gemma3n_sol1
+val_set_size: 0.0
+output_dir: /capstor/store/cscs/swissai/a127/homes/anvar/models/gemma3n-sol1-diff-lr
+
+sequence_len: 2048
+pad_to_sequence_len: false
+
+# Differential learning rates
+learning_rate: 2e-5
+
+lr_groups:
+  - name: vision_encoder
+    modules:
+      - vision_tower
+    lr: 1e-6
+
+gradient_accumulation_steps: 4
+micro_batch_size: 1
+num_epochs: 1
+optimizer: adamw_bnb_8bit
+lr_scheduler: cosine
+max_grad_norm: 1.0
+
+bf16: true
+tf32: true
+
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+logging_steps: 1
+sdp_attention: true
+warmup_ratio: 0.1
+weight_decay: 0.0
+
+save_strategy: steps
+save_steps: 500
+save_total_limit: 5
+save_safetensors: true
+save_only_model: false
+
+datasets_timeout: 3600
+dataloader_num_workers: 4
+dataloader_pin_memory: true
+group_by_length: false
+
+deepspeed: /users/anvar/meditron/experiments/deepspeed_gemma3n.json
+
+special_tokens:
+  pad_token: <pad>

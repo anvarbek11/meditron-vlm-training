@@ -1,0 +1,65 @@
+# EXPERIMENT: LFM2-VL-450M Fine-tuning on PMC-VQA
+# Efficient small model for medical VQA
+# 450M params - much faster training than 11B LLaMA
+
+base_model: LiquidAI/LFM2-VL-450M
+processor_type: AutoProcessor
+
+skip_prepare_dataset: true
+remove_unused_columns: false
+sample_packing: false
+
+# LFM2-VL uses a different chat format
+chat_template: chatml
+
+datasets:
+  - path: /capstor/store/cscs/swissai/a127/meditron/multimediset/axolotl_dataset/PMC_VQA/
+    type: chat_template
+    split: train
+    field_messages: messages
+    message_property_mappings:
+      role: role
+      content: content
+
+dataset_prepared_path: /iopsstor/scratch/cscs/anvar/axolotl/lfm2_vl_pmcvqa
+val_set_size: 0.0
+output_dir: /capstor/store/cscs/swissai/a127/homes/anvar/models/lfm2-vl-450m-pmcvqa
+
+sequence_len: 2048
+pad_to_sequence_len: false
+
+# Smaller model = can use larger batch size
+gradient_accumulation_steps: 2
+micro_batch_size: 2
+max_steps: 50000
+optimizer: adamw_bnb_8bit
+lr_scheduler: cosine
+learning_rate: 2e-5
+
+bf16: true
+tf32: true
+
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+logging_steps: 10
+sdp_attention: true
+
+warmup_ratio: 0.1
+weight_decay: 0.01
+
+ddp_find_unused_parameters: false
+
+save_strategy: steps
+save_steps: 500
+save_total_limit: 5
+save_safetensors: true
+save_only_model: false
+
+datasets_timeout: 3600
+dataloader_num_workers: 4
+dataloader_pin_memory: true
+group_by_length: false
+
+# No DeepSpeed needed for 450M model - fits in single GPU
+# deepspeed: /users/anvar/meditron/experiments/deepspeed_zero3_64gpu.json

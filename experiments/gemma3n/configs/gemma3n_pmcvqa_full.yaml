@@ -1,0 +1,65 @@
+# Gemma3n Full Fine-tuning: PMC-VQA only
+# Based on exp2_1node_v2.yaml (LLaMA 3.2 pattern)
+base_model: google/gemma-3n-E2B-it
+processor_type: AutoProcessor
+
+skip_prepare_dataset: true
+remove_unused_columns: false
+sample_packing: false
+chat_template: gemma3n
+
+datasets:
+  - path: /capstor/store/cscs/swissai/a127/meditron/multimediset/axolotl_dataset/PMC_VQA/
+    type: chat_template
+    split: train
+    field_messages: messages
+    message_property_mappings:
+      role: role
+      content: content
+
+dataset_prepared_path: /iopsstor/scratch/cscs/anvar/axolotl/gemma3n_pmcvqa_full
+val_set_size: 0.0
+output_dir: /capstor/store/cscs/swissai/a127/homes/anvar/models/gemma3n-pmcvqa-full
+
+sequence_len: 2048
+pad_to_sequence_len: false
+
+gradient_accumulation_steps: 1
+micro_batch_size: 1
+num_epochs: 1
+optimizer: adamw_torch
+lr_scheduler: cosine
+learning_rate: 1e-5
+
+bf16: true
+tf32: true
+
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+logging_steps: 10
+sdp_attention: true
+
+warmup_ratio: 0.1
+weight_decay: 0.0
+
+ddp_find_unused_parameters: false
+
+save_strategy: steps
+save_steps: 500
+save_total_limit: 5
+save_safetensors: true
+save_only_model: false
+
+datasets_timeout: 3600
+dataloader_num_workers: 4
+dataloader_pin_memory: true
+group_by_length: false
+
+deepspeed: /users/anvar/meditron/experiments/deepspeed_zero3_64gpu.json
+
+special_tokens:
+  pad_token: <pad>
+
+eot_tokens:
+  - <end_of_turn>

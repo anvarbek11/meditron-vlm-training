@@ -1,0 +1,82 @@
+# EXPERIMENT 2: PMC-VQA + MedTrinity
+# Phase 2: Medical VQA + Medical conversations
+
+base_model: alpindale/Llama-3.2-11B-Vision-Instruct
+processor_type: AutoProcessor
+
+skip_prepare_dataset: true
+remove_unused_columns: false
+sample_packing: false
+chat_template: llama3_2_vision
+
+datasets:
+  # Primary: PMC-VQA medical visual Q&A
+  - path: /capstor/store/cscs/swissai/a127/meditron/multimediset/axolotl_dataset/PMC_VQA/
+    type: chat_template
+    split: train
+    field_messages: messages
+    message_property_mappings:
+      role: role
+      content: content
+
+  # MedTrinity conversations (all parts)
+  - path: /capstor/store/cscs/swissai/a127/meditron/multimediset/axolotl_dataset/medtrinity_conversations_1_formatted/
+    type: chat_template
+    split: train
+    field_messages: messages
+    message_property_mappings:
+      role: role
+      content: content
+
+  - path: /capstor/store/cscs/swissai/a127/meditron/multimediset/axolotl_dataset/medtrinity_conversations_2_formatted/
+    type: chat_template
+    split: train
+    field_messages: messages
+    message_property_mappings:
+      role: role
+      content: content
+dataset_prepared_path: /iopsstor/scratch/cscs/anvar/axolotl/exp2
+val_set_size: 0.05
+output_dir: /capstor/store/cscs/swissai/a127/homes/anvar/models/exp2-pmcvqa-medtrinity-4096
+
+sequence_len: 4096
+pad_to_sequence_len: false
+
+gradient_accumulation_steps: 4
+micro_batch_size: 1
+num_epochs: 1
+optimizer: adamw_bnb_8bit
+lr_scheduler: cosine
+learning_rate: 1e-5
+
+bf16: true
+tf32: true
+
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+logging_steps: 10
+sdp_attention: true
+
+warmup_ratio: 0.1
+evals_per_epoch: 2
+weight_decay: 0.0
+
+ddp_find_unused_parameters: false
+
+save_strategy: steps
+save_steps: 500
+save_total_limit: 10
+save_safetensors: true
+save_only_model: false
+save_optimizer: true
+
+model_init_kwargs:
+  low_cpu_mem_usage: true
+
+datasets_timeout: 3600
+dataloader_num_workers: 4
+dataloader_pin_memory: true
+group_by_length: false
+
+deepspeed: /users/anvar/meditron/experiments/deepspeed_zero3_64gpu.json
